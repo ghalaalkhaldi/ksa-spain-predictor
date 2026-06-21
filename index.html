@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saudi Arabia v Spain — Score Predictor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Space+Mono:wght@400;700&display=swap');
+
+  :root{
+    --sand:#ECE3CD;
+    --ink:#1B1A17;
+    --green:#0C5C3C;
+    --green-deep:#093F2A;
+    --red:#C8102E;
+    --gold:#C9A646;
+    --paper:#F6F1E3;
+    --line: rgba(27,26,23,0.16);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  body{
+    background:
+      radial-gradient(circle at 15% 10%, rgba(201,166,70,0.10), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(200,16,46,0.07), transparent 45%),
+      var(--sand);
+    color:var(--ink);
+    font-family:'Archivo', sans-serif;
+    min-height:100vh;
+    padding-bottom:80px;
+    overflow-x:hidden;
+  }
+
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    pointer-events:none;
+    opacity:0.035;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    z-index:999;
+  }
+
+  .wrap{ max-width:560px; margin:0 auto; padding:0 18px; }
+
+  /* ===== TICKET HEADER ===== */
+  .ticket{
+    margin-top:22px;
+    background:var(--green);
+    color:var(--paper);
+    border-radius:18px;
+    position:relative;
+    overflow:hidden;
+    box-shadow:0 18px 40px -16px rgba(9,63,42,0.55);
+  }
+  .ticket::before{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.06), transparent 40%),
+      repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 2px, transparent 2px, transparent 14px);
+  }
+  .ticket-top{
+    position:relative; padding:22px 24px 18px;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    border-bottom:2px dashed rgba(246,241,227,0.35);
+  }
+  .eyebrow{
+    font-family:'Space Mono', monospace; font-size:10.5px; letter-spacing:0.16em;
+    text-transform:uppercase; color:var(--gold); opacity:0.95;
+  }
+  .matchup{ font-family:'Bebas Neue', sans-serif; font-size:38px; line-height:0.95; margin-top:6px; }
+  .matchup .vs{ color:var(--gold); font-size:0.55em; vertical-align:middle; margin:0 6px; font-family:'Space Mono', monospace; }
+  .flags{ display:flex; gap:6px; font-size:26px; margin-top:2px; }
+  .stub-num{ font-family:'Space Mono', monospace; font-size:11px; text-align:right; opacity:0.8; line-height:1.5; }
+  .ticket-bottom{
+    position:relative; padding:14px 24px 20px;
+    display:flex; justify-content:space-between;
+    font-family:'Space Mono', monospace; font-size:11px; letter-spacing:0.04em;
+    color:rgba(246,241,227,0.85);
+  }
+
+  /* ===== RESULT BANNER (shown once admin sets official result) ===== */
+  .result-banner{
+    display:none;
+    margin-top:16px;
+    background:linear-gradient(135deg, var(--gold), #a9842f);
+    border-radius:16px;
+    padding:18px 22px;
+    text-align:center;
+    box-shadow:0 14px 30px -14px rgba(201,166,70,0.7);
+    position:relative;
+    overflow:hidden;
+  }
+  .result-banner.show{ display:block; animation:bannerIn .5s cubic-bezier(.2,.9,.3,1.3) both; }
+  @keyframes bannerIn{
+    from{ opacity:0; transform:scale(0.92) translateY(-8px); }
+    to{ opacity:1; transform:scale(1) translateY(0); }
+  }
+  .result-banner .label{
+    font-family:'Space Mono', monospace; font-size:10.5px; letter-spacing:0.16em;
+    text-transform:uppercase; color:var(--ink); opacity:0.75;
+  }
+  .result-banner .score{
+    font-family:'Bebas Neue', sans-serif; font-size:42px; color:var(--ink); margin:2px 0;
+  }
+  .result-banner .winners{ font-size:13px; color:var(--ink); font-weight:600; }
+
+  /* ===== SECTION LABEL ===== */
+  .section-label{ display:flex; align-items:center; gap:10px; margin:30px 0 14px; }
+  .section-label .tag{
+    font-family:'Space Mono', monospace; font-size:10.5px; letter-spacing:0.14em;
+    text-transform:uppercase; background:var(--ink); color:var(--sand);
+    padding:4px 9px; border-radius:4px;
+  }
+  .section-label .rule{ flex:1; height:1px; background:var(--line); }
+
+  /* ===== FORM CARD ===== */
+  .card{
+    background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:22px;
+    box-shadow:0 1px 0 rgba(255,255,255,0.6) inset, 0 10px 24px -18px rgba(0,0,0,0.4);
+  }
+  label{
+    display:block; font-family:'Space Mono', monospace; font-size:10.5px; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--green-deep); margin-bottom:7px;
+  }
+  input[type=text]{
+    width:100%; border:1.5px solid var(--line); background:#fff; border-radius:10px;
+    padding:12px 14px; font-family:'Archivo', sans-serif; font-size:15.5px; color:var(--ink);
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input[type=text]:focus{ outline:none; border-color:var(--green); box-shadow:0 0 0 3px rgba(12,92,60,0.13); }
+
+  .score-row{ display:flex; align-items:center; justify-content:center; gap:16px; margin:18px 0 6px; }
+  .score-team{ flex:1; text-align:center; }
+  .score-team .name{ font-family:'Bebas Neue', sans-serif; font-size:17px; letter-spacing:0.03em; margin-bottom:8px; }
+  .score-team .flag{ font-size:22px; margin-bottom:2px; }
+  .stepper{
+    display:flex; align-items:center; justify-content:center;
+    border:1.5px solid var(--line); border-radius:12px; background:#fff; overflow:hidden;
+  }
+  .stepper button{
+    width:38px; height:46px; border:none; background:transparent; font-size:19px;
+    color:var(--green-deep); cursor:pointer; font-family:'Space Mono', monospace;
+    transition:background .12s ease;
+  }
+  .stepper button:hover{ background:rgba(12,92,60,0.08); }
+  .stepper button:active{ background:rgba(12,92,60,0.16); }
+  .stepper .num{
+    width:42px; text-align:center; font-family:'Bebas Neue', sans-serif; font-size:26px;
+    border-left:1.5px solid var(--line); border-right:1.5px solid var(--line);
+    height:46px; line-height:46px;
+  }
+  .score-sep{ font-family:'Bebas Neue', sans-serif; font-size:22px; color:var(--gold); padding-top:22px; }
+
+  textarea{
+    width:100%; border:1.5px solid var(--line); background:#fff; border-radius:10px;
+    padding:12px 14px; font-family:'Archivo', sans-serif; font-size:14px; color:var(--ink);
+    resize:vertical; min-height:54px; font-style:italic;
+  }
+  textarea:focus{ outline:none; border-color:var(--green); box-shadow:0 0 0 3px rgba(12,92,60,0.13); }
+
+  .field{ margin-bottom:16px; }
+  .field:last-of-type{ margin-bottom:0; }
+
+  .submit-btn{
+    width:100%; margin-top:20px; padding:15px; border:none; border-radius:12px;
+    background:var(--red); color:#fff; font-family:'Bebas Neue', sans-serif; font-size:18px;
+    letter-spacing:0.05em; cursor:pointer; box-shadow:0 10px 20px -10px rgba(200,16,46,0.6);
+    transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .submit-btn:hover{ transform:translateY(-1px); background:#B00E29; }
+  .submit-btn:active{ transform:translateY(0px); }
+  .submit-btn:disabled{ background:#999; box-shadow:none; cursor:not-allowed; transform:none; }
+
+  .msg{ font-family:'Space Mono', monospace; font-size:12px; margin-top:10px; text-align:center; min-height:16px; }
+  .msg.error{ color:var(--red); }
+  .msg.success{ color:var(--green-deep); }
+
+  /* ===== PREDICTIONS LIST ===== */
+  .predictions{ display:flex; flex-direction:column; gap:10px; }
+  .pred-row{
+    background:var(--paper); border:1px solid var(--line); border-radius:12px;
+    padding:13px 16px; display:flex; align-items:center; gap:14px;
+    animation:rise .35s ease both; position:relative; overflow:hidden;
+  }
+  @keyframes rise{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
+
+  .pred-row.winner{
+    border:2px solid var(--gold);
+    background:linear-gradient(135deg, rgba(201,166,70,0.18), rgba(201,166,70,0.05));
+    animation:rise .35s ease both, glow 1.8s ease-in-out infinite;
+  }
+  @keyframes glow{
+    0%,100%{ box-shadow:0 0 0px rgba(201,166,70,0); }
+    50%{ box-shadow:0 0 18px rgba(201,166,70,0.45); }
+  }
+  .pred-row.winner::before{
+    content:"🏆"; position:absolute; right:10px; top:50%; transform:translateY(-50%);
+    font-size:20px;
+  }
+
+  .pred-score{
+    font-family:'Bebas Neue', sans-serif; font-size:24px; color:var(--green-deep);
+    background:rgba(12,92,60,0.07); border-radius:8px; padding:4px 10px; min-width:62px;
+    text-align:center; flex-shrink:0;
+  }
+  .pred-row.winner .pred-score{ background:rgba(201,166,70,0.25); color:#7a5e15; }
+  .pred-body{ flex:1; min-width:0; }
+  .pred-name{ font-weight:700; font-size:14.5px; color:var(--ink); }
+  .pred-note{ font-size:12.5px; color:#5b574d; font-style:italic; margin-top:2px; overflow-wrap:break-word; }
+  .pred-time{ font-family:'Space Mono', monospace; font-size:10px; color:#8a8576; margin-top:3px; }
+
+  .empty-state{ text-align:center; padding:36px 20px; color:#7d7a6e; font-size:13.5px; }
+  .empty-state .ball{ font-size:30px; margin-bottom:8px; }
+
+  .stat-bar{ display:flex; gap:8px; margin-bottom:16px; }
+  .stat-chip{ flex:1; background:var(--ink); color:var(--sand); border-radius:10px; padding:10px 12px; text-align:center; }
+  .stat-chip .n{ font-family:'Bebas Neue', sans-serif; font-size:22px; color:var(--gold); line-height:1; }
+  .stat-chip .l{ font-family:'Space Mono', monospace; font-size:9px; letter-spacing:0.08em; text-transform:uppercase; margin-top:3px; opacity:0.85; }
+
+  footer{ text-align:center; margin-top:36px; font-family:'Space Mono', monospace; font-size:10.5px; color:#9b9684; letter-spacing:0.04em; }
+  .loading-row{ text-align:center; padding:20px; font-family:'Space Mono', monospace; font-size:12px; color:#9b9684; }
+
+  /* ===== CONFETTI CANVAS ===== */
+  #confetti-canvas{
+    position:fixed; inset:0; pointer-events:none; z-index:1000; display:none;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="wrap">
+
+  <div class="ticket">
+    <div class="ticket-top">
+      <div>
+        <div class="eyebrow">FIFA World Cup · Group Stage</div>
+        <div class="matchup">
+          <div class="flags">🇸🇦 <span class="vs">VS</span> 🇪🇸</div>
+          SAUDI ARABIA<br>SPAIN
+        </div>
+      </div>
+      <div class="stub-num">PREDICT&nbsp;&amp;&nbsp;WIN<br>NO.&nbsp;001966<br>ADMIT&nbsp;ONE</div>
+    </div>
+    <div class="ticket-bottom">
+      <span>SCORELINE CALLED FAIR &amp; SQUARE</span>
+      <span>★ GLORY TO THE SHARPEST EYE ★</span>
+    </div>
+  </div>
+
+  <div class="result-banner" id="resultBanner">
+    <div class="label">Final Whistle — Official Result</div>
+    <div class="score" id="resultScore">0–0</div>
+    <div class="winners" id="resultWinners"></div>
+  </div>
+
+  <div class="section-label">
+    <span class="tag">Cast your guess</span>
+    <span class="rule"></span>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label for="username">Your name</label>
+      <input type="text" id="username" placeholder="e.g. Faisal" maxlength="30" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label>Final score</label>
+      <div class="score-row">
+        <div class="score-team">
+          <div class="flag">🇸🇦</div>
+          <div class="name">SAUDI</div>
+          <div class="stepper">
+            <button type="button" id="ksaMinus">−</button>
+            <div class="num" id="ksaNum">0</div>
+            <button type="button" id="ksaPlus">+</button>
+          </div>
+        </div>
+        <div class="score-sep">–</div>
+        <div class="score-team">
+          <div class="flag">🇪🇸</div>
+          <div class="name">SPAIN</div>
+          <div class="stepper">
+            <button type="button" id="espMinus">−</button>
+            <div class="num" id="espNum">0</div>
+            <button type="button" id="espPlus">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="note">Trash talk / reasoning (optional)</label>
+      <textarea id="note" maxlength="140" placeholder="e.g. Saudi pulls off a 2022 repeat..."></textarea>
+    </div>
+
+    <button class="submit-btn" id="submitBtn">LOCK IN PREDICTION</button>
+    <div class="msg" id="formMsg"></div>
+  </div>
+
+  <div class="section-label">
+    <span class="tag">On the board</span>
+    <span class="rule"></span>
+  </div>
+
+  <div class="stat-bar" id="statBar" style="display:none;">
+    <div class="stat-chip">
+      <div class="n" id="statTotal">0</div>
+      <div class="l">Predictions</div>
+    </div>
+    <div class="stat-chip">
+      <div class="n" id="statTop">—</div>
+      <div class="l">Top Scoreline</div>
+    </div>
+  </div>
+
+  <div class="predictions" id="predictionsList">
+    <div class="loading-row">Loading predictions…</div>
+  </div>
+
+  <footer>SET YOUR SCORE · SHARE THE LINK · WINNER TAKES THE PRIZE</footer>
+</div>
+
+<script>
+(function(){
+  const API = ''; // same origin
+  let ksaScore = 0, espScore = 0;
+  let lastResultTs = null;
+
+  const ksaNum = document.getElementById('ksaNum');
+  const espNum = document.getElementById('espNum');
+  const formMsg = document.getElementById('formMsg');
+  const submitBtn = document.getElementById('submitBtn');
+  const predictionsList = document.getElementById('predictionsList');
+  const statBar = document.getElementById('statBar');
+  const statTotal = document.getElementById('statTotal');
+  const statTop = document.getElementById('statTop');
+  const resultBanner = document.getElementById('resultBanner');
+  const resultScore = document.getElementById('resultScore');
+  const resultWinners = document.getElementById('resultWinners');
+
+  function clamp(n){ return Math.max(0, Math.min(20, n)); }
+  document.getElementById('ksaPlus').onclick = () => { ksaScore = clamp(ksaScore+1); ksaNum.textContent = ksaScore; };
+  document.getElementById('ksaMinus').onclick = () => { ksaScore = clamp(ksaScore-1); ksaNum.textContent = ksaScore; };
+  document.getElementById('espPlus').onclick = () => { espScore = clamp(espScore+1); espNum.textContent = espScore; };
+  document.getElementById('espMinus').onclick = () => { espScore = clamp(espScore-1); espNum.textContent = espScore; };
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function timeAgo(ts){
+    const diff = Math.floor((Date.now() - ts) / 1000);
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+    return Math.floor(diff/86400) + 'd ago';
+  }
+
+  async function fetchPredictions(){
+    const res = await fetch(API + '/api/predictions');
+    if (!res.ok) throw new Error('Failed to load predictions');
+    const data = await res.json();
+    return data.predictions || [];
+  }
+
+  async function fetchResult(){
+    const res = await fetch(API + '/api/result');
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.result;
+  }
+
+  function renderPredictions(list, result){
+    if (!list.length){
+      statBar.style.display = 'none';
+      predictionsList.innerHTML = '<div class="empty-state"><div class="ball">⚽</div>Be the first to call the score.</div>';
+      return;
+    }
+
+    const sorted = [...list].sort((a,b) => b.ts - a.ts);
+
+    const counts = {};
+    sorted.forEach(p => {
+      const key = p.ksa + '–' + p.esp;
+      counts[key] = (counts[key]||0) + 1;
+    });
+    let topKey = '', topCount = 0;
+    Object.entries(counts).forEach(([k,c]) => { if (c > topCount){ topCount = c; topKey = k; } });
+
+    statBar.style.display = 'flex';
+    statTotal.textContent = sorted.length;
+    statTop.textContent = topKey;
+
+    predictionsList.innerHTML = sorted.map(p => {
+      const isWinner = result && p.ksa === result.ksa && p.esp === result.esp;
+      return `
+      <div class="pred-row ${isWinner ? 'winner' : ''}">
+        <div class="pred-score">${p.ksa}–${p.esp}</div>
+        <div class="pred-body">
+          <div class="pred-name">${escapeHtml(p.name)}</div>
+          ${p.note ? `<div class="pred-note">"${escapeHtml(p.note)}"</div>` : ''}
+          <div class="pred-time">${timeAgo(p.ts)}</div>
+        </div>
+      </div>
+    `;}).join('');
+  }
+
+  function renderResult(result, predictions, animate){
+    if (!result){
+      resultBanner.classList.remove('show');
+      return;
+    }
+    resultScore.textContent = `Saudi ${result.ksa} – ${result.esp} Spain`;
+    const winners = predictions.filter(p => p.ksa === result.ksa && p.esp === result.esp);
+    if (winners.length){
+      resultWinners.textContent = '🏆 ' + winners.map(w => w.name).join(', ') + ' called it exactly!';
+    } else {
+      resultWinners.textContent = 'No exact predictions — closest guesses still bragging rights.';
+    }
+    resultBanner.classList.add('show');
+
+    if (animate) launchConfetti();
+  }
+
+  async function refresh(animateIfNewResult){
+    try{
+      const [predictions, result] = await Promise.all([fetchPredictions(), fetchResult()]);
+      const isNewResult = result && result.ts !== lastResultTs;
+      lastResultTs = result ? result.ts : null;
+      renderPredictions(predictions, result);
+      renderResult(result, predictions, animateIfNewResult && isNewResult);
+    }catch(e){
+      console.error(e);
+      predictionsList.innerHTML = '<div class="empty-state">Could not reach the server. Is it running?</div>';
+    }
+  }
+
+  async function submitPrediction(){
+    const nameInput = document.getElementById('username');
+    const noteInput = document.getElementById('note');
+    const name = nameInput.value.trim();
+    const note = noteInput.value.trim();
+
+    formMsg.textContent = '';
+    formMsg.className = 'msg';
+
+    if (!name){
+      formMsg.textContent = 'Enter your name so we know who guessed it.';
+      formMsg.classList.add('error');
+      nameInput.focus();
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'LOCKING IN…';
+
+    try{
+      const res = await fetch(API + '/api/predictions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, note, ksa: ksaScore, esp: espScore })
+      });
+      if (!res.ok){
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Save failed');
+      }
+
+      formMsg.textContent = `Locked in: ${name} predicts ${ksaScore}–${espScore} 🔒`;
+      formMsg.classList.add('success');
+
+      nameInput.value = '';
+      noteInput.value = '';
+      ksaScore = 0; espScore = 0;
+      ksaNum.textContent = '0'; espNum.textContent = '0';
+
+      await refresh(false);
+    }catch(e){
+      console.error('Prediction save error:', e);
+      formMsg.textContent = 'Could not save — check your connection and try again.';
+      formMsg.classList.add('error');
+    }finally{
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'LOCK IN PREDICTION';
+    }
+  }
+
+  submitBtn.addEventListener('click', submitPrediction);
+  document.getElementById('username').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitPrediction();
+  });
+
+  // ===== Confetti animation =====
+  function launchConfetti(){
+    const canvas = document.getElementById('confetti-canvas');
+    canvas.style.display = 'block';
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const ctx = canvas.getContext('2d');
+
+    const colors = ['#0C5C3C', '#C8102E', '#C9A646', '#F6F1E3'];
+    const pieces = Array.from({length: 140}, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * canvas.height * 0.5,
+      w: 6 + Math.random() * 6,
+      h: 8 + Math.random() * 8,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      speedY: 2 + Math.random() * 3,
+      speedX: (Math.random() - 0.5) * 2,
+      rot: Math.random() * 360,
+      rotSpeed: (Math.random() - 0.5) * 10
+    }));
+
+    let frame = 0;
+    const maxFrames = 240;
+
+    function tick(){
+      frame++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach(p => {
+        p.x += p.speedX;
+        p.y += p.speedY;
+        p.rot += p.rotSpeed;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * Math.PI / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+        ctx.restore();
+      });
+      if (frame < maxFrames){
+        requestAnimationFrame(tick);
+      } else {
+        canvas.style.display = 'none';
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  refresh(false);
+  setInterval(() => refresh(true), 5000); // poll every 5s so everyone sees new guesses + winner reveal live
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "ksa-spain-predictor",
+  "version": "1.0.0",
+  "description": "Saudi Arabia vs Spain World Cup score prediction site with live shared board and winner reveal",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
+  }
+}
